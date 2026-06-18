@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>間 — 学びのタイマー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500;600;700&family=Cormorant+Garamond:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 侘び寂び —— 墨と和紙の階調のみ */
+  --washi:        #ece8df;   /* 地：和紙 */
+  --washi-2:      #e4e0d6;   /* 影の和紙 */
+  --paper:        #f4f1ea;   /* 浮いた紙 */
+  --sumi:         #1d1c19;   /* 墨 */
+  --sumi-soft:    #45423b;   /* 薄墨 */
+  --hai:          #8b867a;   /* 灰 */
+  --usu:          #b6b1a4;   /* 薄灰 */
+  --line:         rgba(29,28,25,.14);
+  --line-soft:    rgba(29,28,25,.07);
+  --font-jp: 'Zen Old Mincho','Yu Mincho','Hiragino Mincho ProN',serif;
+  --font-num:'Cormorant Garamond','Zen Old Mincho',serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--font-jp);
+  color:var(--sumi);
+  background:var(--washi);
+  background-image:
+     radial-gradient(120% 80% at 50% -10%, rgba(255,255,255,.5), transparent 60%),
+     radial-gradient(100% 60% at 50% 120%, rgba(29,28,25,.05), transparent 55%);
+  background-attachment:fixed;
+  line-height:1.7;
+  letter-spacing:.04em;
+  min-height:100%;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:960px;margin:0 auto;padding:0 28px 120px}
+
+/* ── 頭書き ── */
+header{padding:48px 0 26px;text-align:center;position:relative;user-select:none}
+nav,.card .ji,.card .yomi,.totals .lab,.foot{user-select:none}
+.brand{display:flex;flex-direction:column;align-items:center;gap:15px}
+.brand .mark{
+  font-size:62px;font-weight:600;letter-spacing:.2em;line-height:1;
+  padding-left:.2em;
+}
+.brand .sub{
+  display:inline-flex;align-items:center;gap:16px;
+  font-size:11px;letter-spacing:.58em;color:var(--hai);font-weight:500;
+  padding-left:.58em;
+}
+.brand .sub::before,.brand .sub::after{
+  content:"";width:26px;height:1px;background:var(--line);
+}
+.brand .sub::after{margin-left:-.58em}
+.date-line{
+  margin-top:18px;font-size:12.5px;color:var(--hai);letter-spacing:.32em;
+}
+.seal{
+  position:absolute;top:54px;right:6px;width:40px;height:40px;
+  border:1px solid var(--line);border-radius:3px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;color:var(--hai);letter-spacing:.05em;writing-mode:vertical-rl;
+  opacity:.7;
+}
+
+/* ── 渡り（ナビ） ── */
+nav{
+  display:flex;justify-content:center;gap:0;margin:6px 0 40px;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+nav button{
+  flex:0 0 auto;background:none;border:none;cursor:pointer;
+  font-family:var(--font-jp);color:var(--hai);
+  font-size:14px;letter-spacing:.34em;padding:15px 26px;
+  position:relative;transition:color .35s ease;
+}
+nav button .en{display:block;font-family:var(--font-num);font-size:10px;letter-spacing:.28em;margin-top:3px;color:var(--usu)}
+nav button.on{color:var(--sumi)}
+nav button.on::after{
+  content:"";position:absolute;left:50%;bottom:-1px;width:30px;height:1px;
+  background:var(--sumi);transform:translateX(-50%);
+}
+nav button+button{border-left:1px solid var(--line-soft)}
+
+.view{display:none;animation:fade .6s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ── 計画の帯 ── */
+.plan{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:20px 24px;border:1px solid var(--line);background:var(--paper);
+  margin-bottom:34px;flex-wrap:wrap;
+}
+.plan .lbl{font-size:12px;letter-spacing:.3em;color:var(--hai)}
+.plan .beads{display:flex;flex-wrap:wrap;gap:9px;align-items:center;flex:1;min-width:160px}
+.bead{width:13px;height:13px;border:1px solid var(--sumi-soft);border-radius:50%;transition:all .4s ease}
+.bead.done{background:var(--sumi);border-color:var(--sumi)}
+.bead.now{box-shadow:0 0 0 3px var(--washi),0 0 0 4px var(--sumi-soft)}
+.plan .setctl{display:flex;align-items:center;gap:10px}
+.stepper{display:flex;align-items:center;border:1px solid var(--line)}
+.stepper button{
+  background:none;border:none;width:34px;height:34px;cursor:pointer;
+  font-family:var(--font-num);font-size:20px;color:var(--sumi-soft);
+}
+.stepper button:active{background:var(--washi-2)}
+.stepper .val{min-width:40px;text-align:center;font-family:var(--font-num);font-size:21px}
+.plan .prog{font-family:var(--font-num);font-size:15px;color:var(--hai);letter-spacing:.06em}
+
+/* ── 自動進行の切替 ── */
+.auto-row{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 30px}
+.auto-row .t{font-size:12.5px;letter-spacing:.28em;color:var(--hai)}
+.toggle{
+  width:52px;height:26px;border:1px solid var(--sumi-soft);border-radius:14px;
+  position:relative;cursor:pointer;transition:background .4s ease;background:var(--paper);
+}
+.toggle .knob{
+  position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+  background:var(--sumi-soft);transition:all .4s cubic-bezier(.6,0,.2,1);
+}
+.toggle.on{background:var(--sumi);border-color:var(--sumi)}
+.toggle.on .knob{left:28px;background:var(--paper)}
+
+/* ── タイマー三客（並列） ── */
+.timers{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{
+  position:relative;border:1px solid var(--line);background:var(--paper);
+  padding:30px 20px 26px;text-align:center;cursor:pointer;overflow:hidden;
+  transition:background .5s ease,color .5s ease,border-color .5s ease,box-shadow .5s ease;
+}
+.card:hover{border-color:var(--sumi-soft)}
+.card .ji{font-size:30px;font-weight:600;letter-spacing:.12em;line-height:1}
+.card .yomi{font-size:10.5px;letter-spacing:.4em;color:var(--hai);margin-top:7px}
+.card .ring{margin:18px auto 14px;width:128px;height:128px;position:relative}
+.card .ring svg{transform:rotate(-90deg);display:block}
+.card .ring .time{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-num);font-size:33px;font-weight:400;letter-spacing:.02em;
+}
+.card .len{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  font-size:11px;color:var(--hai);letter-spacing:.12em;margin-top:2px;
+}
+.card .len button{
+  background:none;border:1px solid var(--line);width:24px;height:24px;cursor:pointer;
+  font-family:var(--font-num);font-size:15px;color:var(--sumi-soft);line-height:1;
+}
+.card .len .m{font-family:var(--font-num);font-size:15px;color:var(--sumi-soft);min-width:54px}
+.card .state{margin-top:14px;font-size:11px;letter-spacing:.32em;color:var(--hai);height:14px}
+.card .reset{
+  position:absolute;top:12px;right:12px;background:none;border:none;cursor:pointer;
+  font-size:11px;letter-spacing:.2em;color:var(--usu);
+}
+/* 走っている客（アクティブ） */
+.card.run{background:var(--sumi);color:var(--paper);border-color:var(--sumi);box-shadow:0 16px 40px -22px rgba(29,28,25,.7)}
+.card.run .yomi,.card.run .state{color:rgba(244,241,234,.6)}
+.card.run .len{color:rgba(244,241,234,.55)}
+.card.run .len button{border-color:rgba(244,241,234,.3);color:rgba(244,241,234,.8)}
+.card.run .len .m{color:rgba(244,241,234,.85)}
+.card.run .reset{color:rgba(244,241,234,.5)}
+.card .ring .track{stroke:var(--line)}
+.card .ring .bar{stroke:var(--sumi-soft);transition:stroke-dashoffset 1s linear}
+.card.run .ring .track{stroke:rgba(244,241,234,.18)}
+.card.run .ring .bar{stroke:var(--paper)}
+
+/* ── 累計 ── */
+.totals{
+  display:grid;grid-template-columns:repeat(3,1fr);margin-top:40px;
+  border:1px solid var(--line);background:var(--paper);
+}
+.totals .t{padding:26px 16px;text-align:center}
+.totals .t+.t{border-left:1px solid var(--line)}
+.totals .t .lab{font-size:11px;letter-spacing:.34em;color:var(--hai)}
+.totals .t .big{font-family:var(--font-num);font-size:34px;font-weight:400;margin-top:8px;line-height:1.1}
+.totals .t .big small{font-size:15px;color:var(--hai);margin:0 2px 0 1px}
+.totals-cap{text-align:center;font-size:11px;letter-spacing:.34em;color:var(--usu);margin:30px 0 8px}
+
+/* ── 残（カウントダウン頁） ── */
+.count-stage{
+  min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  position:relative;text-align:center;
+}
+.count-watermark{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-54%);
+  font-size:min(58vw,420px);font-weight:600;color:var(--sumi);opacity:.05;
+  pointer-events:none;line-height:1;user-select:none;
+}
+.count-mode{font-size:14px;letter-spacing:.5em;color:var(--hai);margin-bottom:6px;position:relative}
+.count-label{font-size:13px;letter-spacing:.4em;color:var(--hai);margin-bottom:18px;position:relative}
+.count-big{
+  font-family:var(--font-num);font-weight:300;line-height:.92;position:relative;
+  font-size:min(42vw,210px);letter-spacing:.01em;
+}
+.count-unit{font-size:15px;letter-spacing:.4em;color:var(--hai);margin-top:26px;position:relative}
+.count-sub{margin-top:34px;font-size:12px;letter-spacing:.3em;color:var(--usu);position:relative}
+.count-quiet{font-size:20px;letter-spacing:.5em;color:var(--hai)}
+
+/* ── 録（記録頁） ── */
+.rec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:10px}
+.rec-head h2{font-size:20px;font-weight:600;letter-spacing:.2em}
+.rec-head .hint{font-size:11.5px;color:var(--hai);letter-spacing:.18em}
+.form{
+  border:1px solid var(--line);background:var(--paper);padding:22px;margin:20px 0 36px;
+  display:grid;grid-template-columns:1.6fr .8fr 2fr auto;gap:14px;align-items:end;
+}
+.field{display:flex;flex-direction:column;gap:7px}
+.field label{font-size:10.5px;letter-spacing:.3em;color:var(--hai)}
+.field input{
+  font-family:var(--font-jp);font-size:15px;color:var(--sumi);
+  background:transparent;border:none;border-bottom:1px solid var(--line);
+  padding:7px 2px;letter-spacing:.04em;
+}
+.field input:focus{outline:none;border-bottom-color:var(--sumi)}
+.field.min input{font-family:var(--font-num);font-size:17px}
+.btn-write{
+  font-family:var(--font-jp);font-size:13px;letter-spacing:.3em;color:var(--paper);
+  background:var(--sumi);border:1px solid var(--sumi);padding:12px 22px;cursor:pointer;
+  white-space:nowrap;transition:opacity .3s;align-self:end;
+}
+.btn-write:hover{opacity:.85}
+.day{margin-bottom:30px}
+.day-head{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--sumi-soft);padding-bottom:7px;margin-bottom:4px}
+.day-head .d{font-size:13.5px;letter-spacing:.24em}
+.day-head .sum{font-family:var(--font-num);font-size:14px;color:var(--hai);letter-spacing:.06em}
+.entry{
+  display:flex;align-items:baseline;gap:16px;padding:13px 4px;border-bottom:1px solid var(--line-soft);
+}
+.entry .subj{font-size:14.5px;letter-spacing:.06em;min-width:120px;font-weight:500}
+.entry .mins{font-family:var(--font-num);font-size:15px;color:var(--sumi-soft);min-width:62px;letter-spacing:.04em}
+.entry .memo{font-size:12.5px;color:var(--hai);flex:1;letter-spacing:.05em}
+.entry .del{background:none;border:none;cursor:pointer;color:var(--usu);font-size:11px;letter-spacing:.2em}
+.entry .del:hover{color:var(--sumi-soft)}
+.empty{text-align:center;color:var(--usu);font-size:13px;letter-spacing:.3em;padding:50px 0}
+
+/* 細やかな墨だまり風の脚注 */
+.foot{text-align:center;margin-top:64px;font-size:10.5px;letter-spacing:.34em;color:var(--usu)}
+.foot .b{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--usu);margin:0 12px;vertical-align:middle}
+
+@media(max-width:720px){
+  .wrap{padding:0 18px 100px}
+  .brand .mark{font-size:46px}
+  .timers{grid-template-columns:1fr;gap:14px}
+  .form{grid-template-columns:1fr 1fr;gap:16px}
+  .form .field.subj{grid-column:1/-1}
+  .form .field.memo{grid-column:1/-1}
+  .btn-write{grid-column:1/-1}
+  .totals .t .big{font-size:28px}
+  nav button{padding:14px 16px;letter-spacing:.22em;font-size:13px}
+  .seal{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="seal">学<br>而</div>
+    <div class="brand">
+      <span class="mark">間</span>
+      <span class="sub">MANABI&nbsp;NO&nbsp;MA</span>
+    </div>
+    <div class="date-line" id="dateLine"></div>
+  </header>
+
+  <nav>
+    <button data-view="desk" class="on">卓<span class="en">TIMERS</span></button>
+    <button data-view="count">残<span class="en">REMAINING</span></button>
+    <button data-view="rec">録<span class="en">RECORD</span></button>
+  </nav>
+
+  <!-- ───────── 卓：並列タイマー ───────── -->
+  <section class="view on" id="view-desk">
+
+    <div class="plan">
+      <span class="lbl">本日の目標</span>
+      <div class="beads" id="beads"></div>
+      <div class="setctl">
+        <div class="stepper">
+          <button id="setMinus">−</button>
+          <span class="val" id="setVal">8</span>
+          <button id="setPlus">＋</button>
+        </div>
+        <span class="prog" id="setProg">0 / 8 組</span>
+      </div>
+    </div>
+
+    <div class="auto-row">
+      <span class="t">自動進行（勉強→休憩→…）</span>
+      <div class="toggle on" id="autoToggle"><span class="knob"></span></div>
+    </div>
+
+    <div class="timers" id="timers"></div>
+
+    <div class="totals-cap" id="totalsCap">本日の累計</div>
+    <div class="totals">
+      <div class="t"><div class="lab">勉 強</div><div class="big" id="totStudy">0<small>分</small></div></div>
+      <div class="t"><div class="lab">休 憩</div><div class="big" id="totBreak">0<small>分</small></div></div>
+      <div class="t"><div class="lab">睡 眠</div><div class="big" id="totNap">0<small>分</small></div></div>
+    </div>
+  </section>
+
+  <!-- ───────── 残：カウントダウン ───────── -->
+  <section class="view" id="view-count">
+    <div class="count-stage">
+      <div class="count-watermark" id="cwMark">間</div>
+      <div class="count-mode" id="cMode">　</div>
+      <div class="count-label" id="cLabel">あと</div>
+      <div class="count-big" id="cBig">--</div>
+      <div class="count-unit" id="cUnit">分</div>
+      <div class="count-sub" id="cSub"></div>
+    </div>
+  </section>
+
+  <!-- ───────── 録：学習記録 ───────── -->
+  <section class="view" id="view-rec">
+    <div class="rec-head">
+      <h2>録</h2>
+      <span class="hint">何を・幾許（いくばく）学びしか</span>
+    </div>
+    <div class="form">
+      <div class="field subj"><label>科目・内容</label><input id="fSubj" type="text" placeholder="数学 — 微分積分" /></div>
+      <div class="field min"><label>時間（分）</label><input id="fMin" type="number" min="0" placeholder="55" /></div>
+      <div class="field memo"><label>一言</label><input id="fMemo" type="text" placeholder="章末問題まで" /></div>
+      <button class="btn-write" id="fAdd">記 す</button>
+    </div>
+    <div id="recList"></div>
+  </section>
+
+  <div class="foot">静<span class="b"></span>間<span class="b"></span>学</div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   間 — 学びのタイマー / 状態と保存
+   ============================================================ */
+const MODES = {
+  study:{ji:"勉",yomi:"BENKYŌ",name:"勉強",def:55},
+  break:{ji:"憩",yomi:"KYŪKEI",name:"休憩",def:5},
+  nap:  {ji:"眠",yomi:"KAMIN", name:"仮眠",def:25},
+};
+const KEY = "manabi-no-ma-v1";
+
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+};
+
+function freshState(){
+  return {
+    durations:{study:55, break:5, nap:25},      // 分
+    remaining:{study:55*60, break:5*60, nap:25*60}, // 秒
+    active:null,
+    autoAdvance:true,
+    plan:{sets:8, completed:0},
+    dailyTotals:{},      // 'YYYY-MM-DD': {study,break,nap}  ← 秒
+    records:[],          // {id,date,subject,minutes,memo}
+    lastDate: todayStr(),
+  };
+}
+
+let S = load();
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return freshState();
+    const s = Object.assign(freshState(), JSON.parse(raw));
+    // 走行中のまま閉じた場合は止めて再開を待つ
+    s.active = null;
+    return s;
+  }catch(e){ return freshState(); }
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+function ensureDay(){
+  const t = todayStr();
+  if(!S.dailyTotals[t]) S.dailyTotals[t] = {study:0, break:0, nap:0};
+  if(S.lastDate !== t){          // 日が改まったら計画の進捗を戻す
+    S.lastDate = t;
+    S.plan.completed = 0;
+    S.active = null;
+  }
+  return S.dailyTotals[t];
+}
+
+/* ============================================================
+   描画
+   ============================================================ */
+const $ = (s)=>document.querySelector(s);
+const fmt = (sec)=>{
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec/60), s = sec%60;
+  return `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+};
+const minOf = (sec)=>Math.round(sec/60);
+
+/* 年月日（和の体裁） */
+function renderDate(){
+  const d = new Date();
+  const wk = ["日","月","火","水","木","金","土"][d.getDay()];
+  $("#dateLine").textContent =
+    `${d.getFullYear()}　${String(d.getMonth()+1).padStart(2,"0")}月 ${String(d.getDate()).padStart(2,"0")}日　（${wk}）`;
+}
+
+/* タイマー三客の骨組み */
+const R = 58, C = 2*Math.PI*R;
+function buildTimers(){
+  const box = $("#timers");
+  box.innerHTML = "";
+  for(const key of Object.keys(MODES)){
+    const m = MODES[key];
+    const el = document.createElement("div");
+    el.className = "card";
+    el.dataset.mode = key;
+    el.innerHTML = `
+      <button class="reset" data-reset>戻</button>
+      <div class="ji">${m.ji}</div>
+      <div class="yomi">${m.yomi}</div>
+      <div class="ring">
+        <svg width="128" height="128" viewBox="0 0 128 128">
+          <circle class="track" cx="64" cy="64" r="${R}" fill="none" stroke-width="2"/>
+          <circle class="bar"   cx="64" cy="64" r="${R}" fill="none" stroke-width="2"
+                  stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/>
+        </svg>
+        <div class="time" data-time>00:00</div>
+      </div>
+      <div class="len">
+        <button data-dec>−</button>
+        <span class="m" data-len>${m.def}分</span>
+        <button data-inc>＋</button>
+      </div>
+      <div class="state" data-state></div>
+    `;
+    // 札（カード）押下で その客を走らせる／止める
+    el.addEventListener("click",(e)=>{
+      if(e.target.closest("[data-reset]")||e.target.closest("[data-inc]")||e.target.closest("[data-dec]")) return;
+      toggle(key);
+    });
+    el.querySelector("[data-reset]").addEventListener("click",(e)=>{e.stopPropagation();resetTimer(key);});
+    el.querySelector("[data-inc]").addEventListener("click",(e)=>{e.stopPropagation();adjustLen(key,+1);});
+    el.querySelector("[data-dec]").addEventListener("click",(e)=>{e.stopPropagation();adjustLen(key,-1);});
+    box.appendChild(el);
+  }
+}
+
+function renderTimers(){
+  document.querySelectorAll(".card").forEach(el=>{
+    const key = el.dataset.mode;
+    const total = S.durations[key]*60;
+    const rem = S.remaining[key];
+    el.querySelector("[data-time]").textContent = fmt(rem);
+    el.querySelector("[data-len]").textContent = S.durations[key]+"分";
+    const bar = el.querySelector(".bar");
+    const ratio = total>0 ? rem/total : 0;
+    bar.style.strokeDashoffset = (C*(1-ratio)).toFixed(2);
+    el.classList.toggle("run", S.active===key);
+    el.querySelector("[data-state]").textContent =
+      S.active===key ? "計時中" : (rem < total ? "途中" : "待機");
+  });
+}
+
+function renderPlan(){
+  $("#setVal").textContent = S.plan.sets;
+  $("#setProg").textContent = `${S.plan.completed} / ${S.plan.sets} 組`;
+  const beads = $("#beads"); beads.innerHTML="";
+  for(let i=0;i<S.plan.sets;i++){
+    const b=document.createElement("span");
+    b.className="bead"+(i<S.plan.completed?" done":"")+
+      (i===S.plan.completed && S.active==="study"?" now":"");
+    beads.appendChild(b);
+  }
+}
+
+function renderTotals(){
+  const d = ensureDay();
+  $("#totStudy").innerHTML = totHTML(d.study);
+  $("#totBreak").innerHTML = totHTML(d.break);
+  $("#totNap").innerHTML   = totHTML(d.nap);
+}
+function totHTML(sec){
+  const m = Math.floor(sec/60);
+  if(m>=60){const h=Math.floor(m/60),mm=m%60;return `${h}<small>時間</small>${mm}<small>分</small>`;}
+  return `${m}<small>分</small>`;
+}
+
+function renderAuto(){ $("#autoToggle").classList.toggle("on", S.autoAdvance); }
+
+/* 残（カウントダウン頁） */
+function renderCount(){
+  const a = S.active;
+  if(a){
+    const m = MODES[a];
+    const rem = S.remaining[a];
+    $("#cwMark").textContent = m.ji;
+    $("#cMode").textContent = m.name;
+    $("#cLabel").textContent = "あと";
+    $("#cBig").classList.remove("count-quiet");
+    if(rem>=60){
+      $("#cBig").textContent = Math.ceil(rem/60);
+      $("#cUnit").textContent = "分";
+      $("#cUnit").style.visibility="visible";
+    }else{
+      $("#cBig").textContent = rem;
+      $("#cUnit").textContent = "秒";
+      $("#cUnit").style.visibility="visible";
+    }
+    $("#cSub").textContent = `${fmt(rem)}　／　${MODES[a].name} ${S.durations[a]}分`;
+  }else{
+    $("#cwMark").textContent = "静";
+    $("#cMode").textContent = "　";
+    $("#cLabel").textContent = "";
+    $("#cBig").textContent = "閑";
+    $("#cBig").classList.add("count-quiet");
+    $("#cUnit").style.visibility="hidden";
+    const next = nextHint();
+    $("#cSub").textContent = next;
+  }
+}
+function nextHint(){
+  if(S.plan.completed >= S.plan.sets) return "本日の組、満つ　—　お疲れさまでした";
+  return `次は 勉強　·　残り ${S.plan.sets - S.plan.completed} 組`;
+}
+
+function renderAll(){
+  renderPlan(); renderTimers(); renderTotals(); renderAuto(); renderCount();
+}
+
+/* ============================================================
+   タイマー挙動（自動管理）
+   ============================================================ */
+function toggle(key){
+  if(S.active===key){ S.active=null; }
+  else{
+    // 走り終えていれば 設定値から
+    if(S.remaining[key]<=0) S.remaining[key]=S.durations[key]*60;
+    S.active=key;
+  }
+  save(); renderAll();
+}
+function resetTimer(key){
+  S.remaining[key]=S.durations[key]*60;
+  if(S.active===key) S.active=null;
+  save(); renderAll();
+}
+function adjustLen(key,delta){
+  let v = S.durations[key]+delta;
+  v = Math.max(1, Math.min(180, v));
+  S.durations[key]=v;
+  if(S.active!==key) S.remaining[key]=v*60;   // 走っていなければ残りも更新
+  save(); renderAll();
+}
+
+/* 一秒ごとの歩み */
+function tick(){
+  if(!S.active){ return; }
+  const a = S.active;
+  const day = ensureDay();
+  S.remaining[a] -= 1;
+  day[a] += 1;
+  if(S.remaining[a] <= 0){ complete(a); }
+  // 軽い保存（毎秒は重いので5秒毎）
+  if(Math.random()<0.2 || S.remaining[a]<=0) save();
+  renderTimers(); renderTotals(); renderCount(); renderPlan();
+}
+
+function complete(a){
+  chime();
+  if(navigator.vibrate) navigator.vibrate([120,60,120]);
+  S.remaining[a] = S.durations[a]*60;   // 次に備えて満たす
+
+  if(a==="study"){
+    S.plan.completed = Math.min(S.plan.sets, S.plan.completed+1);
+    autoLog("study");
+    if(S.autoAdvance && S.plan.completed < S.plan.sets){
+      S.active="break"; S.remaining.break=S.durations.break*60;
+    }else{ S.active=null; }
+  }else if(a==="break"){
+    if(S.autoAdvance && S.plan.completed < S.plan.sets){
+      S.active="study"; S.remaining.study=S.durations.study*60;
+    }else{ S.active=null; }
+  }else{ // nap は単独
+    S.active=null;
+  }
+  save();
+}
+
+/* 一組終えたら そっと記録の下書き（勉強分のみ） */
+function autoLog(){
+  const t = todayStr();
+  const mins = S.durations.study;
+  // 同日「集中（自動）」をまとめる
+  const ex = S.records.find(r=>r.date===t && r.auto);
+  if(ex){ ex.minutes += mins; ex.sets = (ex.sets||1)+1; ex.memo = `${ex.sets}組ぶん`; }
+  else{ S.records.unshift({id:Date.now(),date:t,subject:"集中（自動記録）",minutes:mins,memo:"1組ぶん",auto:true,sets:1}); }
+}
+
+/* やわらかな鈴の音（WebAudio） */
+let actx;
+function chime(){
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const t0 = actx.currentTime;
+    [880, 1320].forEach((f,i)=>{
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type="sine"; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t0+i*0.06);
+      g.gain.exponentialRampToValueAtTime(0.12, t0+i*0.06+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0+i*0.06+1.6);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t0+i*0.06); o.stop(t0+i*0.06+1.7);
+    });
+  }catch(e){}
+}
+
+/* ============================================================
+   計画 / 自動進行 操作
+   ============================================================ */
+$("#setPlus").addEventListener("click",()=>{S.plan.sets=Math.min(24,S.plan.sets+1);save();renderPlan();renderCount();});
+$("#setMinus").addEventListener("click",()=>{S.plan.sets=Math.max(1,S.plan.sets-1);S.plan.completed=Math.min(S.plan.completed,S.plan.sets);save();renderPlan();renderCount();});
+$("#autoToggle").addEventListener("click",()=>{S.autoAdvance=!S.autoAdvance;save();renderAuto();});
+
+/* ============================================================
+   記録（録）
+   ============================================================ */
+function renderRecords(){
+  const list = $("#recList");
+  if(!S.records.length){ list.innerHTML = `<div class="empty">まだ 記（しる）されておりませぬ</div>`; return; }
+  // 日付ごとに束ねる
+  const byDay = {};
+  for(const r of S.records){ (byDay[r.date] ||= []).push(r); }
+  const days = Object.keys(byDay).sort().reverse();
+  list.innerHTML = days.map(date=>{
+    const items = byDay[date];
+    const sum = items.reduce((a,r)=>a+(+r.minutes||0),0);
+    const head = fmtDay(date);
+    return `<div class="day">
+      <div class="day-head"><span class="d">${head}</span><span class="sum">計 ${sumLabel(sum)}</span></div>
+      ${items.map(r=>`
+        <div class="entry">
+          <span class="subj">${esc(r.subject)}</span>
+          <span class="mins">${r.minutes}分</span>
+          <span class="memo">${esc(r.memo||"")}</span>
+          <button class="del" data-del="${r.id}">消</button>
+        </div>`).join("")}
+    </div>`;
+  }).join("");
+  list.querySelectorAll("[data-del]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      S.records = S.records.filter(r=>String(r.id)!==b.dataset.del);
+      save(); renderRecords();
+    });
+  });
+}
+function sumLabel(m){ if(m>=60){const h=Math.floor(m/60),mm=m%60;return `${h}時間${mm?mm+"分":""}`;} return `${m}分`; }
+function fmtDay(date){
+  const [y,mo,da]=date.split("-").map(Number);
+  const wk=["日","月","火","水","木","金","土"][new Date(y,mo-1,da).getDay()];
+  return `${y}.${String(mo).padStart(2,"0")}.${String(da).padStart(2,"0")}　（${wk}）`;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+$("#fAdd").addEventListener("click",()=>{
+  const subj=$("#fSubj").value.trim();
+  const min=parseInt($("#fMin").value,10);
+  const memo=$("#fMemo").value.trim();
+  if(!subj){ $("#fSubj").focus(); return; }
+  S.records.unshift({id:Date.now(),date:todayStr(),subject:subj,minutes:isNaN(min)?0:min,memo});
+  $("#fSubj").value=""; $("#fMin").value=""; $("#fMemo").value="";
+  save(); renderRecords();
+});
+$("#fMemo").addEventListener("keydown",e=>{if(e.key==="Enter")$("#fAdd").click();});
+
+/* ============================================================
+   頁の渡り
+   ============================================================ */
+document.querySelectorAll("nav button").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll("nav button").forEach(b=>b.classList.remove("on"));
+    document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
+    btn.classList.add("on");
+    $("#view-"+btn.dataset.view).classList.add("on");
+    if(btn.dataset.view==="rec") renderRecords();
+    if(btn.dataset.view==="count") renderCount();
+  });
+});
+
+/* ============================================================
+   始
+   ============================================================ */
+ensureDay();
+renderDate();
+buildTimers();
+renderAll();
+renderRecords();
+setInterval(tick, 1000);
+// 日跨ぎの監視
+setInterval(()=>{ ensureDay(); renderTotals(); }, 30000);
+</script>
+</body>
+</html>
